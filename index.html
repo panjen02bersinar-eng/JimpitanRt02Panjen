@@ -1199,29 +1199,31 @@
             backToDashboard();
         }
     </script>
-<!-- ===== MULAI BLOK REKAP GLOBAL & PRINT PDF (AUTO-POSISI & AKUMULASI) ===== -->
+<!-- ===== MULAI BLOK REKAP GLOBAL & PRINT PDF (RIWAYAT LENGKAP LINTAS BULAN) ===== -->
 <style>
   #btnBukaGlobal {
     background: #1d4ed8;
-    color: #fff;
+    color: #ffffff;
     border: none;
-    padding: 8px 12px;
-    border-radius: 8px;
+    padding: 10px 14px;
+    border-radius: 9999px;
     font-weight: 600;
     cursor: pointer;
     font-size: 13px;
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    white-space: nowrap;
   }
 
   #panelGlobalKas {
     display: none;
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    border-radius: 12px;
+    border-radius: 16px;
     padding: 16px;
-    margin-top: 14px;
+    margin-top: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   }
 
   .kop-print-global {
@@ -1243,9 +1245,10 @@
 
   .tabel-global th,
   .tabel-global td {
-    padding: 8px;
+    padding: 10px 8px;
     border-bottom: 1px solid #e2e8f0;
     text-align: left;
+    vertical-align: middle;
   }
 
   .tabel-global th.kanan,
@@ -1274,6 +1277,7 @@
       border: none;
       padding: 0;
       margin: 0;
+      box-shadow: none;
     }
     .kop-print-global {
       display: block !important;
@@ -1292,18 +1296,18 @@
 
 <div id="panelGlobalKas">
   <div class="kop-print-global">
-    <div id="kopJudulGlobal" style="font-weight:700; font-size:15px;">LAPORAN REKAPITULASI ARUS KAS GLOBAL</div>
+    <div id="kopJudulGlobal" style="font-weight:700; font-size:15px;">RIWAYAT ARUS KAS RT (GLOBAL SEMUA BULAN)</div>
     <div id="kopSubjudulGlobal" style="font-size:12px;">RT 02 BERSINAR PANJEN LOR — Desa Patuguran</div>
     <div id="tglCetakGlobal" style="font-size:11px; color:#475569; margin-top:4px;"></div>
   </div>
 
   <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-    <strong>Riwayat Arus Kas RT (Akumulasi Global)</strong>
+    <strong>Riwayat Arus Kas RT (Lengkap Lintas Bulan)</strong>
     <div style="display:flex; gap:8px;">
-      <button type="button" onclick="cetakPdfGlobal()" style="background:#0f766e; color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:600;">
+      <button type="button" onclick="cetakPdfGlobal()" style="background:#0f766e; color:#fff; border:none; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:600;">
         🖨️ Simpan / Print PDF
       </button>
-      <button type="button" onclick="tutupRekapGlobal()" style="background:#e2e8f0; color:#1e293b; border:none; padding:6px 10px; border-radius:6px; cursor:pointer;">
+      <button type="button" onclick="tutupRekapGlobal()" style="background:#e2e8f0; color:#1e293b; border:none; padding:6px 10px; border-radius:8px; cursor:pointer;">
         Tutup
       </button>
     </div>
@@ -1314,7 +1318,7 @@
       <thead>
         <tr>
           <th>No. Bukti / Kode</th>
-          <th>Tanggal / Periode</th>
+          <th>Tanggal</th>
           <th>Uraian / Keterangan</th>
           <th class="kanan">Masuk (Rp)</th>
           <th class="kanan">Keluar (Rp)</th>
@@ -1330,40 +1334,43 @@
     return "Rp " + (Number(n) || 0).toLocaleString("id-ID");
   }
 
-  function parseRupiahAngka(teks) {
-    if (!teks) return 0;
-    const bersih = String(teks).replace(/[^\d-]/g, "");
-    const angka = Number(bersih);
-    return isNaN(angka) ? 0 : angka;
+  function angkaBersihGlobal(val) {
+    if (typeof val === "number") return isNaN(val) ? 0 : val;
+    if (!val) return 0;
+    const s = String(val).replace(/[^\d-]/g, "");
+    const num = Number(s);
+    return isNaN(num) ? 0 : num;
   }
 
-  // Pindahkan tombol otomatis ke samping tombol "Kirim Gambar (WA)" bila ketemu
-  function tempatkanTombolDiSampingKirimGambar() {
+  // Taruh tombol "Rekap Global" tepat di sebelah tombol "Kirim Gambar (WA)"
+  function letakkanSebelahKirimGambar() {
     const btn = document.getElementById("btnBukaGlobal");
     if (!btn) return;
 
-    const semuaElemen = Array.from(document.querySelectorAll("button, a, div, span"));
-    const target = semuaElemen.find(function (el) {
-      if (el.id === "btnBukaGlobal") return false;
-      const t = (el.textContent || "").trim();
-      return t.includes("Kirim Gambar") && el.offsetParent !== null;
+    const semua = Array.from(document.querySelectorAll("button, a, div"));
+    const tombolWA = semua.find(function (el) {
+      if (el.id === "btnBukaGlobal" || el.closest("#panelGlobalKas")) return false;
+      const t = (el.textContent || "").trim().toLowerCase();
+      return t.includes("kirim gambar") && el.offsetParent !== null;
     });
 
-    if (target && target.parentElement) {
-      // Letakkan tombol tepat setelah tombol Kirim Gambar (WA) atau di baris tombol yang sama
-      const containerTombol = target.closest(".flex, .grid, .btn-group, div") || target.parentElement;
-      if (containerTombol && !containerTombol.contains(btn)) {
-        target.insertAdjacentElement("afterend", btn);
-        const cadangan = document.getElementById("wadahTombolGlobalCadangan");
-        if (cadangan) cadangan.style.display = "none";
+    if (tombolWA && tombolWA.parentElement) {
+      tombolWA.insertAdjacentElement("afterend", btn);
+      if (tombolWA.parentElement.style) {
+        tombolWA.parentElement.style.display = "flex";
+        tombolWA.parentElement.style.flexWrap = "wrap";
+        tombolWA.parentElement.style.gap = "8px";
+        tombolWA.parentElement.style.alignItems = "center";
       }
+      const cadangan = document.getElementById("wadahTombolGlobalCadangan");
+      if (cadangan) cadangan.style.display = "none";
     }
   }
 
   window.addEventListener("DOMContentLoaded", function () {
-    tempatkanTombolDiSampingKirimGambar();
-    setTimeout(tempatkanTombolDiSampingKirimGambar, 600);
-    setTimeout(tempatkanTombolDiSampingKirimGambar, 1500);
+    letakkanSebelahKirimGambar();
+    setTimeout(letakkanSebelahKirimGambar, 500);
+    setTimeout(letakkanSebelahKirimGambar, 1500);
   });
 
   function tutupRekapGlobal() {
@@ -1391,123 +1398,209 @@
     }, 200);
   }
 
-  function ambilAkumulasiDariHalaman() {
-    let saldoBulanLalu = 0;
-    let masukBulanIni = 0;
-    let keluarBulanIni = 0;
-    let saldoGlobalTampil = 0;
+  function ambilBulanKeyGlobal(tgl) {
+    if (!tgl) return "";
+    const s = String(tgl).trim();
+    const mIso = s.match(/(\d{4})[-/](\d{1,2})/);
+    if (mIso) return `${mIso[1]}-${mIso[2].padStart(2, "0")}`;
+    const mId = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (mId) return `${mId[3]}-${mId[2].padStart(2, "0")}`;
+    return "";
+  }
 
+  // Kumpulkan semua objek transaksi / jimpitan / pengeluaran dari localStorage & variabel global
+  function kumpulkanSemuaRecordGlobal() {
+    const records = [];
+
+    // 1. Cek localStorage
     try {
-      if (typeof configRT !== "undefined" && configRT && configRT.saldoAwal != null) {
-        saldoBulanLalu = Number(configRT.saldoAwal) || 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const kunci = localStorage.key(i);
+        if (!kunci) continue;
+        const mentah = localStorage.getItem(kunci);
+        if (!mentah) continue;
+        try {
+          const parsed = JSON.parse(mentah);
+          ekstrakStrukturKeRecords(parsed, kunci, records);
+        } catch (e) {}
       }
     } catch (e) {}
 
-    // Baca kartu ringkasan yang tampil di halaman (Sisa Kas Bulan Lalu, Pemasukan Bulan Ini, Pengeluaran Bulan Ini, Akumulasi Saldo Global)
-    const teksHalaman = document.body ? document.body.innerText : "";
-    const cocokLalu = teksHalaman.match(/SISA KAS BULAN LALU[\s\S]*?(Rp[\s\d.,-]+)/i);
-    const cocokMasuk = teksHalaman.match(/PEMASUKAN BULAN INI[\s\S]*?(Rp[\s\d.,-]+)/i);
-    const cocokKeluar = teksHalaman.match(/PENGELUARAN BULAN INI[\s\S]*?(Rp[\s\d.,-]+)/i);
-    const cocokGlobal = teksHalaman.match(/AKUMULASI SALDO GLOBAL[\s\S]*?(Rp[\s\d.,-]+)/i);
-
-    if (cocokLalu && cocokLalu[1]) saldoBulanLalu = parseRupiahAngka(cocokLalu[1]);
-    if (cocokMasuk && cocokMasuk[1]) masukBulanIni = parseRupiahAngka(cocokMasuk[1]);
-    if (cocokKeluar && cocokKeluar[1]) keluarBulanIni = parseRupiahAngka(cocokKeluar[1]);
-    if (cocokGlobal && cocokGlobal[1]) saldoGlobalTampil = parseRupiahAngka(cocokGlobal[1]);
-
-    // Kumpulkan baris transaksi tambahan dari tabel yang sudah tampil di halaman jika ada
-    const barisDetail = [];
-    const semuaTr = Array.from(document.querySelectorAll("table tr"));
-    semuaTr.forEach(function (tr) {
-      if (tr.closest("#panelGlobalKas")) return;
-      const sel = Array.from(tr.querySelectorAll("td")).map(function (td) {
-        return (td.textContent || "").trim();
-      });
-      if (sel.length >= 4) {
-        const uraian = sel.slice(0, sel.length - 2).join(" | ");
-        const masuk = parseRupiahAngka(sel[sel.length - 2]);
-        const keluar = parseRupiahAngka(sel[sel.length - 1]);
-        if (
-          uraian &&
-          !uraian.includes("Sisa Kas Bawaan dari Bulan Lalu") &&
-          !uraian.includes("Akumulasi Jimpitan & Pemasukan") &&
-          (masuk > 0 || keluar > 0)
-        ) {
-          barisDetail.push({
-            kode: sel[0] || "-",
-            tanggal: sel[1] || "-",
-            uraian: sel[2] || uraian,
-            masuk: masuk,
-            keluar: keluar
-          });
-        }
+    // 2. Cek variabel global di window yang relevan dengan RT/kas/jimpitan/transaksi
+    const kunciWindow = Object.keys(window);
+    kunciWindow.forEach(function (k) {
+      if (/^(webkit|moz|ms|on|gtag|ga|fb|firebase|lucide)/i.test(k)) return;
+      if (!/(rt|kas|jimpitan|transaksi|masuk|keluar|pengeluaran|pemasukan|keuangan|saldo|riwayat)/i.test(k)) {
+        return;
       }
+      try {
+        const val = window[k];
+        if (val && typeof val === "object") {
+          ekstrakStrukturKeRecords(val, k, records);
+        }
+      } catch (e) {}
     });
 
-    const saldoHitung = saldoBulanLalu + masukBulanIni - keluarBulanIni;
-    const saldoAkhir = saldoGlobalTampil > 0 ? saldoGlobalTampil : saldoHitung;
+    return records;
+  }
 
-    return {
-      saldoBulanLalu,
-      masukBulanIni,
-      keluarBulanIni,
-      barisDetail,
-      saldoAkhir
-    };
+  function ekstrakStrukturKeRecords(obj, sumberKey, out) {
+    if (!obj) return;
+    if (Array.isArray(obj)) {
+      obj.forEach(function (item) {
+        if (item && typeof item === "object") {
+          out.push({ item, sumber: sumberKey });
+        }
+      });
+      return;
+    }
+    if (typeof obj === "object") {
+      Object.keys(obj).forEach(function (subKey) {
+        const v = obj[subKey];
+        if (Array.isArray(v)) {
+          v.forEach(function (item) {
+            if (item && typeof item === "object") {
+              out.push({ item, sumber: sumberKey + "." + subKey });
+            }
+          });
+        } else if (v && typeof v === "object" && (v.nominal != null || v.jumlah != null || v.tanggal != null || v.tgl != null)) {
+          out.push({ item: Object.assign({ id: subKey }, v), sumber: sumberKey });
+        }
+      });
+    }
   }
 
   function bukaRekapGlobal() {
-    tempatkanTombolDiSampingKirimGambar();
+    letakkanSebelahKirimGambar();
     sinkronKopGlobal();
 
     const panel = document.getElementById("panelGlobalKas");
     panel.style.display = "block";
 
-    const data = ambilAkumulasiDariHalaman();
+    let saldoAwal = 0;
+    try {
+      if (typeof configRT !== "undefined" && configRT && configRT.saldoAwal != null) {
+        saldoAwal = angkaBersihGlobal(configRT.saldoAwal);
+      }
+    } catch (e) {}
+
+    const rawRecords = kumpulkanSemuaRecordGlobal();
+    const mapBulan = {};
+    const sudahDilihat = new Set();
+
+    rawRecords.forEach(function (entry) {
+      const it = entry.item;
+      const tgl = it.tanggal || it.tgl || it.date || it.waktu || "";
+      const bln = ambilBulanKeyGlobal(tgl) || ambilBulanKeyGlobal(entry.sumber);
+      const nom = angkaBersihGlobal(
+        it.nominal ?? it.jumlah ?? it.amount ?? it.nilai ?? it.rupiah ?? it.setoran ?? 0
+      );
+      const ket = String(
+        it.keterangan || it.uraian || it.keperluan || it.catatan || it.nama || it.warga || ""
+      ).trim();
+      const kode = String(it.kode || it.noBukti || it.bukti || it.no || it.id || "-").trim();
+      const jenis = String(it.jenis || it.tipe || it.type || entry.sumber || "").toLowerCase();
+      const kategori = String(it.kategori || it.category || "").toLowerCase();
+
+      if (!bln || nom <= 0) return;
+
+      // Hindari baris rekap warga per orang (yang biasanya punya nama warga & tanggal harian jimpitan)
+      const sidikJari = `${bln}|${tgl}|${kode}|${ket}|${nom}|${jenis}|${kategori}`;
+      if (sudahDilihat.has(sidikJari)) return;
+      sudahDilihat.add(sidikJari);
+
+      if (!mapBulan[bln]) {
+        mapBulan[bln] = {
+          bulan: bln,
+          pemasukanBulan: 0,
+          pengeluaranList: []
+        };
+      }
+
+      const adalahKeluar =
+        jenis.includes("keluar") ||
+        jenis.includes("pengeluaran") ||
+        jenis.includes("expense") ||
+        kategori.includes("keluar") ||
+        kategori.includes("pengeluaran") ||
+        /^kk-/i.test(kode);
+
+      if (adalahKeluar) {
+        mapBulan[bln].pengeluaranList.push({
+          kode: kode !== "-" ? kode : "KK",
+          tanggal: tgl || bln,
+          kategori: it.kategori || it.category || "",
+          uraian: ket || "Pengeluaran Kas",
+          keluar: nom
+        });
+      } else {
+        mapBulan[bln].pemasukanBulan += nom;
+      }
+    });
+
+    const bulanTerurut = Object.keys(mapBulan).sort();
     const tbody = document.getElementById("isiTabelGlobal");
 
+    let saldoBerjalan = saldoAwal;
     let html = `
       <tr>
         <td>-</td>
-        <td>Bulan Lalu</td>
-        <td><strong>Akumulasi Sisa Kas Bulan Lalu</strong></td>
-        <td class="kanan"><strong>${rupiahGlobal(data.saldoBulanLalu)}</strong></td>
+        <td>-</td>
+        <td><strong>Sisa Kas Bawaan dari Bulan Lalu</strong></td>
+        <td class="kanan" style="color:#0f172a; font-weight:700;">${rupiahGlobal(saldoBerjalan)}</td>
         <td class="kanan">-</td>
-      </tr>
-      <tr>
-        <td>MASUK</td>
-        <td>Bulan Ini</td>
-        <td><strong>Total Pemasukan Bulan Ini (Jimpitan & Donasi)</strong></td>
-        <td class="kanan" style="color:#15803d; font-weight:600;">${rupiahGlobal(data.masukBulanIni)}</td>
-        <td class="kanan">-</td>
-      </tr>
-      <tr>
-        <td>KELUAR</td>
-        <td>Bulan Ini</td>
-        <td><strong>Total Pengeluaran Bulan Ini</strong></td>
-        <td class="kanan">-</td>
-        <td class="kanan" style="color:#b91c1c; font-weight:600;">${rupiahGlobal(data.keluarBulanIni)}</td>
       </tr>
     `;
 
-    data.barisDetail.forEach(function (b) {
+    if (bulanTerurut.length === 0) {
       html += `
         <tr>
-          <td>${b.kode}</td>
-          <td>${b.tanggal}</td>
-          <td>${b.uraian}</td>
-          <td class="kanan" style="color:#15803d;">${b.masuk > 0 ? rupiahGlobal(b.masuk) : "-"}</td>
-          <td class="kanan" style="color:#b91c1c;">${b.keluar > 0 ? rupiahGlobal(b.keluar) : "-"}</td>
+          <td colspan="5" style="text-align:center; color:#64748b; padding:14px;">
+            Data lintas bulan belum terbaca otomatis. Silakan buka menu keuangan agar data ter-load ke browser.
+          </td>
         </tr>
       `;
-    });
+    } else {
+      bulanTerurut.forEach(function (bln) {
+        const b = mapBulan[bln];
+
+        if (b.pemasukanBulan > 0) {
+          saldoBerjalan += b.pemasukanBulan;
+          html += `
+            <tr>
+              <td>-</td>
+              <td>-</td>
+              <td><strong>Akumulasi Jimpitan &amp; Pemasukan (${bln})</strong></td>
+              <td class="kanan" style="color:#15803d; font-weight:700;">${rupiahGlobal(b.pemasukanBulan)}</td>
+              <td class="kanan">-</td>
+            </tr>
+          `;
+        }
+
+        b.pengeluaranList.forEach(function (p) {
+          saldoBerjalan -= p.keluar;
+          const labelKat = p.kategori
+            ? `<span style="background:#ffe4e6; color:#be123c; padding:2px 6px; border-radius:999px; font-size:11px; font-weight:600; margin-right:6px;">${p.kategori}</span>`
+            : "";
+          html += `
+            <tr>
+              <td>${p.kode}</td>
+              <td>${p.tanggal}</td>
+              <td>${labelKat}${p.uraian}</td>
+              <td class="kanan">-</td>
+              <td class="kanan" style="color:#be123c; font-weight:700;">${rupiahGlobal(p.keluar)}</td>
+            </tr>
+          `;
+        });
+      });
+    }
 
     html += `
-      <tr style="background:#1e3a8a; color:#ffffff;">
+      <tr style="background:#eff6ff;">
         <td><strong>GLOBAL</strong></td>
-        <td><strong>AKUMULASI</strong></td>
-        <td><strong>SALDO AKHIR GLOBAL (TERAKUMULASI)</strong></td>
-        <td class="kanan"><strong>${rupiahGlobal(data.saldoAkhir)}</strong></td>
+        <td>-</td>
+        <td><strong>Saldo Akhir Global (Semua Bulan)</strong></td>
+        <td class="kanan" style="color:#1d4ed8; font-weight:700;">${rupiahGlobal(saldoBerjalan)}</td>
         <td class="kanan">-</td>
       </tr>
     `;
@@ -1516,7 +1609,9 @@
     panel.scrollIntoView({ behavior: "smooth" });
   }
 </script>
-<!-- ===== AKHIR BLOK REKAP GLOBAL & PRINT PDF (AUTO-POSISI & AKUMULASI) ===== -->
+<!-- ===== AKHIR BLOK REKAP GLOBAL & PRINT PDF (RIWAYAT LENGKAP LINTAS BULAN) ===== -->
+
+ (AUTO-POSISI & AKUMULASI) ===== -->
 
 </body>
 </html>
